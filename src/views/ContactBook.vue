@@ -1,9 +1,23 @@
 <template>
   <div class="page row">
     <div class="col-md-10">
-      <InputSearch v-model="searchText" />
+      <InputSearch v-model="searchText" :disabled="loading" />
     </div>
-    <div class="mt-3 col-md-6">
+
+    <!-- Loading State -->
+    <div v-if="loading" class="mt-3 col-md-6 alert alert-info">
+      <i class="fas fa-spinner fa-spin"></i> Đang tải danh sách...
+    </div>
+
+    <!-- Error State -->
+    <div v-if="error" class="mt-3 col-md-6 alert alert-danger">
+      {{ error }}
+      <button class="btn btn-sm btn-outline-danger ms-2" @click="refreshList">
+        <i class="fas fa-redo"></i> Thử lại
+      </button>
+    </div>
+
+    <div v-if="!loading" class="mt-3 col-md-6">
       <h4>
         Danh bạ
         <i class="fas fa-address-book"></i>
@@ -13,15 +27,27 @@
         :contacts="filteredContacts"
         v-model:activeIndex="activeIndex"
       />
-      <p v-else>Không có liên hệ nào.</p>
+      <p v-else class="text-muted">Không có liên hệ nào.</p>
       <div class="mt-3 row justify-content-around align-items-center">
-        <button class="btn btn-sm btn-primary" @click="refreshList()">
+        <button
+          class="btn btn-sm btn-primary"
+          @click="refreshList"
+          :disabled="loading"
+        >
           <i class="fas fa-redo"></i> Làm mới
         </button>
-        <button class="btn btn-sm btn-success" @click="goToAddContact">
+        <button
+          class="btn btn-sm btn-success"
+          @click="goToAddContact"
+          :disabled="loading"
+        >
           <i class="fas fa-plus"></i> Thêm mới
         </button>
-        <button class="btn btn-sm btn-danger" @click="removeAllContacts">
+        <button
+          class="btn btn-sm btn-danger"
+          @click="removeAllContacts"
+          :disabled="loading || filteredContactsCount === 0"
+        >
           <i class="fas fa-trash"></i> Xóa tất cả
         </button>
       </div>
@@ -33,6 +59,16 @@
           <i class="fas fa-address-card"></i>
         </h4>
         <ContactCard :contact="activeContact" />
+        <router-link
+          :to="{
+            name: 'contact.edit',
+            params: { id: activeContact._id },
+          }"
+        >
+          <span class="mt-2 badge badge-warning">
+            <i class="fas fa-edit"></i> Hiệu chỉnh</span
+          >
+        </router-link>
       </div>
     </div>
   </div>
@@ -54,6 +90,8 @@ export default {
       contacts: [],
       activeIndex: -1,
       searchText: "",
+      loading: false,
+      error: null,
     };
   },
   watch: {
